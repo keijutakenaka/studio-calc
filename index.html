@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARTIST PHOTO STUDIO 料金計算ツール</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; background: #f5f5f5; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+.card { background: #fff; border-radius: 16px; box-shadow: 0 2px 20px rgba(0,0,0,0.08); padding: 2rem; width: 100%; max-width: 560px; }
+.header { text-align: center; margin-bottom: 1.5rem; border-bottom: 1px solid #eee; padding-bottom: 1rem; }
+.header h1 { font-size: 15px; font-weight: 600; color: #111; letter-spacing: 0.05em; }
+.header p { font-size: 12px; color: #888; margin-top: 4px; }
+.section-label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; font-weight: 600; }
+.tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+.tab { flex: 1; padding: 10px 8px; border: 1.5px solid #ddd; border-radius: 10px; background: #fff; color: #999; font-size: 13px; cursor: pointer; font-family: inherit; line-height: 1.4; transition: all 0.15s; }
+.tab.active { border-color: #111; background: #111; color: #fff; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: #666; }
+.field select { padding: 9px 10px; border: 1.5px solid #e0e0e0; border-radius: 8px; background: #fff; color: #111; font-size: 14px; width: 100%; font-family: inherit; }
+.field select:focus { outline: none; border-color: #111; }
+hr { border: none; border-top: 1px solid #eee; margin: 1.25rem 0; }
+.pack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 1rem; }
+.pack-btn { padding: 9px 10px; border: 1.5px solid #e0e0e0; border-radius: 8px; background: #fff; color: #666; font-size: 12px; cursor: pointer; text-align: left; line-height: 1.5; font-family: inherit; transition: all 0.15s; }
+.pack-btn.active { border-color: #111; background: #111; color: #fff; }
+.floor-opt { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #555; cursor: pointer; }
+.floor-opt:last-child { border-bottom: none; }
+.floor-opt .price { margin-left: auto; font-size: 12px; color: #aaa; }
+.breakdown { background: #f8f8f8; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.brow { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid #eee; color: #666; }
+.brow:last-child { border-bottom: none; }
+.brow .val { color: #111; font-weight: 600; }
+.total-box { display: flex; justify-content: space-between; align-items: flex-end; background: #111; border-radius: 12px; padding: 1.25rem 1.5rem; }
+.total-label { font-size: 11px; color: #aaa; margin-bottom: 4px; }
+.total-num { font-size: 32px; font-weight: 700; color: #fff; }
+.total-right { text-align: right; font-size: 12px; color: #aaa; line-height: 1.6; }
+.note { font-size: 11px; color: #aaa; margin-top: 12px; line-height: 1.7; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <h1>ARTIST PHOTO STUDIO</h1>
+    <p>スタジオレンタル 料金計算ツール</p>
+  </div>
+
+  <p class="section-label">スタジオ選択</p>
+  <div class="tabs">
+    <button class="tab active" onclick="setStudio('shinjuku',this)">新宿スタジオ<br><span style="font-size:11px;font-weight:400;opacity:0.8">¥3,980/h（税別）</span></button>
+    <button class="tab" onclick="setStudio('yotsuya',this)">四谷スタジオ<br><span style="font-size:11px;font-weight:400;opacity:0.8">¥3,980+¥700/h（税別）</span></button>
+  </div>
+
+  <p class="section-label">パック料金</p>
+  <div class="pack-grid" id="packGrid">
+    <button class="pack-btn active" onclick="selectPack('none',this)">パックなし<br><span style="font-size:11px">時間単位で計算</span></button>
+    <button class="pack-btn" onclick="selectPack('8h',this)">8時間パック<br><span style="font-size:11px" id="pack8sub">養生あり ¥28,000〜</span></button>
+    <button class="pack-btn" onclick="selectPack('night',this)">ナイトパック<br><span style="font-size:11px">21:00-08:00</span></button>
+    <button class="pack-btn" id="packPreBtn" onclick="selectPack('pre',this)">前日割2hパック<br><span style="font-size:11px">新宿のみ</span></button>
+  </div>
+
+  <div id="hourSection">
+    <div class="grid2">
+      <div class="field">
+        <label>開始時刻</label>
+        <select id="startHour" onchange="calc()">
+          <option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option>
+          <option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option>
+          <option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option>
+          <option value="9" selected>09:00</option><option value="10">10:00</option><option value="11">11:00</option>
+          <option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option>
+          <option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option>
+          <option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option>
+          <option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>利用時間</label>
+        <select id="hours" onchange="calc()">
+          <option value="3" selected>3時間（最低）</option>
+          <option value="3.5">3時間30分</option>
+          <option value="4">4時間</option><option value="4.5">4時間30分</option>
+          <option value="5">5時間</option><option value="5.5">5時間30分</option>
+          <option value="6">6時間</option><option value="6.5">6時間30分</option>
+          <option value="7">7時間</option><option value="7.5">7時間30分</option>
+          <option value="8">8時間</option><option value="8.5">8時間30分</option>
+          <option value="9">9時間</option><option value="9.5">9時間30分</option>
+          <option value="10">10時間</option><option value="10.5">10時間30分</option>
+          <option value="11">11時間</option><option value="11.5">11時間30分</option>
+          <option value="12">12時間</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="shinjukuFloor">
+    <p class="section-label">養生シート（新宿）</p>
+    <div style="display:flex;gap:16px;margin-bottom:1rem;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:#555"><input type="radio" name="sFloor" value="0" checked onchange="calc()"> 養生あり（無料）</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:#555"><input type="radio" name="sFloor" value="1000" onchange="calc()"> 養生なし（+¥1,000/h 最大5h）</label>
+    </div>
+  </div>
+
+  <div id="yotsuyaFloor" class="hidden">
+    <p class="section-label">養生シート（四谷）</p>
+    <div style="margin-bottom:1rem;">
+      <label class="floor-opt"><input type="radio" name="yFloor" value="0" checked onchange="calc()"> 養生あり（無料）<span class="price">¥0</span></label>
+      <label class="floor-opt"><input type="radio" name="yFloor" value="2700" onchange="calc()"> A外す（白背景向け）<span class="price">¥2,700</span></label>
+      <label class="floor-opt"><input type="radio" name="yFloor" value="3900" onchange="calc()"> B外す（横長背景向け）<span class="price">¥3,900</span></label>
+      <label class="floor-opt"><input type="radio" name="yFloor" value="3901" onchange="calc()"> C外す（レンガ壁向け）<span class="price">¥3,900</span></label>
+      <label class="floor-opt"><input type="radio" name="yFloor" value="3902" onchange="calc()"> A+D外す（奥行き活用）<span class="price">¥3,900</span></label>
+      <label class="floor-opt"><input type="radio" name="yFloor" value="4900" onchange="calc()"> A+B外す（2面組み）<span class="price">¥4,900</span></label>
+      <label class="floor-opt"><input type="radio" name="yFloor" value="5900" onchange="calc()"> 全面外す<span class="price">¥5,900</span></label>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="breakdown">
+    <div class="brow"><span id="bdBaseLabel">基本料金</span><span class="val" id="bdBase">—</span></div>
+    <div class="brow hidden" id="bdExtRow"><span>設備費（¥700/h）</span><span class="val" id="bdExt">—</span></div>
+    <div class="brow hidden" id="bdNightRow"><span id="bdNightLabel">深夜早朝割増</span><span class="val" id="bdNight">—</span></div>
+    <div class="brow hidden" id="bdFloorRow"><span id="bdFloorLabel">養生外し料金</span><span class="val" id="bdFloor">—</span></div>
+    <div class="brow"><span>消費税（10%）</span><span class="val" id="bdTax">—</span></div>
+  </div>
+
+  <div class="total-box">
+    <div>
+      <p class="total-label">お見積り合計（税込）</p>
+      <p class="total-num" id="totalNum">¥ —</p>
+    </div>
+    <div class="total-right" id="totalRight"></div>
+  </div>
+  <p class="note" id="noteText">※ 最低利用時間は3時間。22:00〜08:00は20%割増。延長は20%増し（30分単位）。</p>
+</div>
+
+<script>
+let studio = 'shinjuku', pack = 'none';
+
+function setStudio(s, btn) {
+  studio = s;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('shinjukuFloor').classList.toggle('hidden', s !== 'shinjuku');
+  document.getElementById('yotsuyaFloor').classList.toggle('hidden', s !== 'yotsuya');
+  document.getElementById('packPreBtn').style.display = s === 'yotsuya' ? 'none' : '';
+  document.getElementById('pack8sub').textContent = s === 'shinjuku' ? '養生あり ¥28,000〜' : '養生あり ¥25,000〜';
+  selectPack('none', document.querySelector('.pack-btn'));
+  calc();
+}
+
+function selectPack(p, btn) {
+  pack = p;
+  document.querySelectorAll('.pack-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('hourSection').classList.toggle('hidden', p !== 'none');
+  calc();
+}
+
+function fmt(n) { return '¥' + Math.round(n).toLocaleString('ja-JP'); }
+function showRow(id, v) { document.getElementById(id).classList.toggle('hidden', !v); }
+
+function calcNightHours(start, end) {
+  let n = 0;
+  const steps = Math.round((end - start) * 2);
+  for (let i = 0; i < steps; i++) {
+    const hm = (start + i * 0.5) % 24;
+    if (hm >= 22 || hm < 8) n += 0.5;
+  }
+  return n;
+}
+
+function getFloorCost(h) {
+  if (studio === 'shinjuku') {
+    const v = parseInt(document.querySelector('input[name=sFloor]:checked').value);
+    return v > 0 ? v * Math.min(h, 5) : 0;
+  } else {
+    const v = parseInt(document.querySelector('input[name=yFloor]:checked').value) || 0;
+    return v >= 3900 ? 3900 : v;
+  }
+}
+
+function getYFloorVal() {
+  const v = parseInt(document.querySelector('input[name=yFloor]:checked').value) || 0;
+  const m = {0:0,2700:2700,3900:3900,3901:3900,3902:3900,4900:4900,5900:5900};
+  return m[v] !== undefined ? m[v] : v;
+}
+
+function calc() {
+  const baseRate = 3980, extRate = 700;
+  if (pack === 'none') {
+    const h = parseInt(document.getElementById('hours').value);
+    const start = parseInt(document.getElementById('startHour').value);
+    const nightH = calcNightHours(start, start + h);
+    const base = baseRate * h;
+    const ext = studio === 'yotsuya' ? extRate * h : 0;
+    const nightAdd = (base + ext) * (nightH / h) * 0.2;
+    const floor = getFloorCost(h);
+    const sub = base + ext + nightAdd + floor;
+    const tax = sub * 0.1;
+    const total = sub + tax;
+    document.getElementById('bdBaseLabel').textContent = `基本料金（${h}h × ¥${baseRate.toLocaleString()}）`;
+    document.getElementById('bdBase').textContent = fmt(base);
+    showRow('bdExtRow', ext > 0); document.getElementById('bdExt').textContent = fmt(ext);
+    showRow('bdNightRow', nightH > 0);
+    document.getElementById('bdNightLabel').textContent = `深夜早朝割増（${nightH}h × 20%）`;
+    document.getElementById('bdNight').textContent = '+' + fmt(nightAdd);
+    showRow('bdFloorRow', floor > 0);
+    document.getElementById('bdFloorLabel').textContent = studio === 'shinjuku'
+      ? `養生外し（${Math.min(h,5)}h × ¥1,000）`
+      : '養生外し料金';
+    document.getElementById('bdFloor').textContent = fmt(floor);
+    document.getElementById('bdTax').textContent = fmt(tax);
+    document.getElementById('totalNum').textContent = fmt(total);
+    document.getElementById('totalRight').innerHTML = `1時間あたり（税込）<br><strong style="font-size:16px">${fmt(Math.round(total/h))}</strong>`;
+    let note = '※ 最低利用時間は3時間。延長は20%増し（30分単位）。';
+    if (nightH > 0) note += `\n※ 深夜早朝帯が${nightH}h含まれるため割増を加算しています。`;
+    document.getElementById('noteText').textContent = note;
+  } else {
+    let packBase, packLabel, packSub = '';
+    if (pack === '8h') {
+      if (studio === 'shinjuku') {
+        const noF = document.querySelector('input[name=sFloor]:checked').value !== '0';
+        packBase = noF ? 33000 : 28000; packLabel = `8時間パック（養生${noF?'なし':'あり'}）`;
+      } else {
+        packBase = 25000 + getYFloorVal(); packLabel = '8時間パック（四谷）';
+      }
+      packSub = `1時間あたり（税込）<br><strong style="font-size:16px">${fmt(Math.round(packBase*1.1/8))}</strong>`;
+    } else if (pack === 'night') {
+      if (studio === 'shinjuku') {
+        const noF = document.querySelector('input[name=sFloor]:checked').value !== '0';
+        packBase = noF ? 25000 : 20000; packLabel = 'ナイトパック 21:00-08:00（新宿）';
+      } else {
+        packBase = 25000 + getYFloorVal(); packLabel = 'ナイトパック 21:00-08:00（四谷）';
+      }
+      packSub = '11時間分（固定）';
+    } else if (pack === 'pre') {
+      const noF = document.querySelector('input[name=sFloor]:checked').value !== '0';
+      packBase = noF ? 11800 : 9800; packLabel = `前日割2時間パック（養生${noF?'なし':'あり'}）`;
+      packSub = '前日予約限定';
+    }
+    const tax = packBase * 0.1, total = packBase + tax;
+    document.getElementById('bdBaseLabel').textContent = packLabel;
+    document.getElementById('bdBase').textContent = fmt(packBase) + '（税別）';
+    showRow('bdExtRow',false); showRow('bdNightRow',false); showRow('bdFloorRow',false);
+    document.getElementById('bdTax').textContent = fmt(tax);
+    document.getElementById('totalNum').textContent = fmt(total);
+    document.getElementById('totalRight').innerHTML = packSub;
+    document.getElementById('noteText').textContent = pack==='pre'
+      ? '※ 前日割は前日予約のみ。22:00-09:00開始・終了は20%増しになります。'
+      : '※ パック料金は固定です。時間外は別途ご相談ください。';
+  }
+}
+calc();
+</script>
+</body>
+</html>
